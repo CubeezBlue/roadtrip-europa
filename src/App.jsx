@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { supabase, cloud, load, saveNow } from './store.js';
+import { supabase, cloud, load, saveNow, flushPending } from './store.js';
 import { DEPART, pd, fd, money, totals, cityName, isOpen } from './lib.js';
 import City from './City.jsx';
 import Sheet from './Sheet.jsx';
 import { Row } from './ui.jsx';
+import Today from './Today.jsx';
+import Checklist from './Checklist.jsx';
+import { fmtCur } from './fx.js';
+import { saveAllOffline } from './docs.js';
 
 const TABS = [['resumen', 'Resumen'], ['ciudades', 'Ciudades'], ['traslados', 'Traslados'], ['noruega', 'Noruega'], ['plata', 'Plata']];
 
@@ -56,7 +60,7 @@ export default function App() {
 
   useEffect(() => {
     if (!authReady || (cloud && !user)) return;
-    load(user).then(setS).catch(e => { setStatus('error'); setToast('No se pudieron cargar los datos: ' + e.message); });
+    load(user).then(({ data, offline }) => { setS(data); if (offline) setStatus('pending'); }).catch(e => { setStatus('error'); setToast('No se pudieron cargar los datos: ' + e.message); });
   }, [authReady, user]);
 
   const flash = useCallback(t => { setToast(t); clearTimeout(flash.h); flash.h = setTimeout(() => setToast(''), 2600); }, []);
@@ -66,9 +70,16 @@ export default function App() {
     setS(prev => {
       const next = structuredClone(prev); fn(next);
       clearTimeout(timer.current); setStatus('saving');
-      timer.current = setTimeout(() => saveNow(next, user).then(() => setStatus('ok')).catch(e => { setStatus('error'); flash('No se pudo guardar: ' + e.message); }), 700);
+      timer.current = setTimeout(() => saveNow(next, user).then(r => setStatus(r === 'pending' ? 'pending' : 'ok')).catch(e => { setStatus('error'); flash('No se pudo guardar: ' + e.message); }), 700);
       return next;
     });
+  }, [user, flash]);
+
+  useEffect(() => {
+    const on = () => flushPending(user).then(r => { if (r === 'ok') { setStatus('ok'); flash('Cambios sincronizados'); } });
+    addEventListener('online', on);
+    const t = setInterval(() => navigator.onLine && on(), 60000);
+    return () => { removeEventListener('online', on); clearInterval(t); };
   }, [user, flash]);
 
   if (!authReady) return <div className="wrap pad">Cargando…</div>;
@@ -96,7 +107,7 @@ export default function App() {
     <>
       <header>
         <div className="wrap">
-          <small>Europa 2027 · Nico {status === 'saving' ? '· guardando…' : status === 'error' ? '· sin guardar' : ''}</small>
+          <small>Europa 2027 · Nico {status === 'saving' ? '· guardando…' : status === 'pending' ? '· sin conexión, se sincroniza después' : status === 'error' ? '· sin guardar' : ''}</small>
           <div className="count">{days > 0 ? days + ' días' : days === 0 ? '¡Hoy!' : 'En viaje'}</div>
           <div className="sub">11 may → 11 jun · {T.nights} noches · {T.st.length} paradas</div>
           <div className="strip">
@@ -106,9 +117,11 @@ export default function App() {
       </header>
 
       <main className="wrap">
-        {cityStay ? <City S={S} st={cityStay} update={update} edit={edit} flash={flash} /> : null}
+        {cityStay ? <City S={S} st={cityStay} update={update} edit={edit} flash={flash} user={user} /> : null}
 
         {!cityStay && tab === 'resumen' && (
+          <>
+          <Today S={S} user={user} update={update} flash={flash} />
           <section>
             <h2>Presupuesto de transporte y hospedaje</h2>
             <div className="bar"><i style={{ width: Math.min(100, T.spent / T.fund * 100) + '%' }} /></div>
@@ -125,6 +138,8 @@ export default function App() {
               {S.legs.filter(l => isOpen(l.status)).map(l => <Row key={l.id} d={fd(l.date)} t={l.route} x={[l.mode, l.detail].filter(Boolean).join(' · ')} price={l.price} status={l.status} red onClick={() => edit('leg', l.id)} />)}
             </div>
           </section>
+          <Checklist S={S} update={update} />
+          </>
         )}
 
         {!cityStay && tab === 'ciudades' && (
@@ -172,11 +187,14 @@ export default function App() {
             <div className="acts"><button className="btn" type="button" onClick={() => edit('ext')}>Sumar gasto</button><button className="btn g" type="button" onClick={() => edit('cfg')}>Ajustes</button></div>
             <h3>Gastos del viaje</h3>
             <div className="list">
-              {S.extras.length ? [...S.extras].sort((a, b) => b.date.localeCompare(a.date)).map(e => <Row key={e.id} d={fd(e.date)} t={e.desc} x={[e.cat, cn(e.city)].filter(Boolean).join(' · ')} price={e.price} status={e.status} red onClick={() => edit('ext', e.id)} />) : <p className="note">Todavía no cargaste gastos de allá.</p>}
+              {S.extras.length ? [...S.extras].sort((a, b) => b.date.localeCompare(a.date)).map(e => <Row key={e.id} d={fd(e.date)} t={e.desc} x={[e.cur && e.cur !== 'USD' ? fmtCur(e.amt, e.cur) : '', e.cat, cn(e.city)].filter(Boolean).join(' · ')} price={e.price} status={e.status} red onClick={() => edit('ext', e.id)} />) : <p className="note">Todavía no cargaste gastos de allá.</p>}
             </div>
             <h3>Ahorros</h3>
             <div className="list">{S.savings.map(m => <Row key={m.id} d="" t={m.m} price={m.a} onClick={() => edit('sav', m.id)} />)}</div>
             <p className="note">Fondo: <b>{money(T.fund)}</b> · Alojamiento {money(Math.round(T.lodging))} · Traslados {money(Math.round(T.trans))}</p>
+            <h3>Sin internet</h3>
+            <p className="note">La app y tus datos ya funcionan sin conexión. Los mapas solo muestran las zonas que ya abriste. Para tener todos los archivos de reservas en este dispositivo:</p>
+            <p><button className="btn g" type="button" onClick={() => { flash('Bajando archivos…'); saveAllOffline(S.docs || []).then(n => flash(n + ' de ' + (S.docs || []).length + ' archivos guardados en este dispositivo')); }}>Guardar documentos para usar sin internet</button></p>
             {cloud ? <p><button className="btn g" type="button" onClick={() => supabase.auth.signOut()}>Cerrar sesión</button></p> : <p className="note">Modo local: los datos se guardan solo en este navegador hasta conectar Supabase.</p>}
           </section>
         )}
@@ -188,7 +206,7 @@ export default function App() {
         </div>
       </nav>
 
-      {sheet && <Sheet S={S} {...sheet} update={update} close={() => setSheet(null)} flash={flash} />}
+      {sheet && <Sheet S={S} {...sheet} update={update} close={() => setSheet(null)} flash={flash} user={user} />}
       {toast && <div className="toast">{toast}</div>}
     </>
   );

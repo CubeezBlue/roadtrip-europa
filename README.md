@@ -28,5 +28,13 @@ npm run dev
 2. Environment Variables: `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`.
 3. Deploy. En el celular: abrir la URL → compartir → "Agregar a pantalla de inicio".
 
+## Funciona sin internet
+Un service worker (`public/sw.js`) guarda la app, los mapas ya vistos y las últimas respuestas de rutas, clima y cotizaciones. Los datos viven en el dispositivo y se sincronizan con Supabase cuando vuelve la conexión.
+
+## Servicios gratuitos que usa
+- Mapas: OpenStreetMap · Búsqueda: Nominatim · Rutas: routing.openstreetmap.de (OSRM) · Cercanos: Overpass
+- Clima: Open-Meteo · Cotizaciones: Frankfurter (BCE)
+- Documentos: Supabase Storage (bucket privado `docs`, una carpeta por usuario)
+
 ## Datos
 - `src/data.js`: datos iniciales del viaje y lugares recomendados por ciudad. Se usan solo la primera vez; después manda lo guardado.

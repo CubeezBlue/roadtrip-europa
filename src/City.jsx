@@ -4,6 +4,9 @@ import L from 'leaflet';
 import { RECS, NORC } from './data.js';
 import { fd, cityName, dayKeys, points, emptyPlace, gmSearch, gmQuery, gmDir, parseCoords } from './lib.js';
 import { Row } from './ui.jsx';
+import Weather, { cityCenter } from './Weather.jsx';
+import Docs, { Booking } from './Docs.jsx';
+import { CUR_BY_CITY, fmtCur } from './fx.js';
 import { routeLegs, nearby, NEAR, fmtD, fmtT, gmLeg, toKML, download } from './geo.js';
 
 const icon = (cls, html = '') => L.divIcon({ className: '', html: '<div class="pin ' + cls + '">' + html + '</div>', iconSize: [28, 28], iconAnchor: [14, 14] });
@@ -23,7 +26,7 @@ function Focus({ p }) {
   return null;
 }
 
-export default function City({ S, st, update, edit, flash }) {
+export default function City({ S, st, update, edit, flash, user }) {
   const [day, setDay] = useState(0);
   const [sel, setSel] = useState(null);
   const [pickMode, setPickMode] = useState(false);
@@ -128,8 +131,16 @@ export default function City({ S, st, update, edit, flash }) {
       <h2>{city}</h2>
       <p className="note">{fd(st.start)} → {fd(st.end)} · {st.nights} noches</p>
       <div className="list" style={{ margin: '10px 0 0' }}>
-        <Row d="Dormís" t={st.place || 'Sin alojamiento'} x={st.notes} price={st.cost} status={st.status} red={st.status === 'pendiente'} onClick={() => edit('stay', st.id)} />
+        <Row d="Dormís" t={st.place || 'Sin alojamiento'} x={st.notes} price={st.cost} status={st.status} red={st.status === 'pendiente'} onClick={() => edit(st.norway ? 'stay' : 'stay', st.id)} />
       </div>
+      {!st.norway && (
+        <div className="bk">
+          <Booking item={st} gmLink={p.home ? gmSearch(p.home.join(',')) : gmSearch((st.address || '') + ', ' + city)} />
+          <Docs S={S} owner={'stay:' + st.id} user={user} update={update} flash={flash} compact />
+          {!st.address && !st.code && !(S.docs || []).some(d => d.owner === 'stay:' + st.id) ? <button type="button" className="linkb" onClick={() => edit('stay', st.id)}>Cargar dirección, check-in, código y la reserva en PDF</button> : null}
+        </div>
+      )}
+      {(() => { const c0 = cityCenter(S, st, RECS, NORC, dk); return c0 ? <Weather lat={c0[0]} lng={c0[1]} days={dks} /> : null; })()}
 
       <div className="days">
         {dks.map((d, i) => <button key={d} type="button" className={d === dk ? 'on' : ''} onClick={() => { setDay(i); setSel(null); }}>{fd(d)}{(p.days[d] || []).length ? ' · ' + p.days[d].length : ''}</button>)}
@@ -299,9 +310,9 @@ export default function City({ S, st, update, edit, flash }) {
 
       <h3>Gastos en {city}</h3>
       <div className="list">
-        {exs.length ? exs.map(e => <Row key={e.id} d={fd(e.date)} t={e.desc} x={e.cat} price={e.price} status={e.status} red onClick={() => edit('ext', e.id)} />) : <p className="note">Sin gastos cargados todavía.</p>}
+        {exs.length ? exs.map(e => <Row key={e.id} d={fd(e.date)} t={e.desc} x={[e.cur && e.cur !== 'USD' ? fmtCur(e.amt, e.cur) : '', e.cat].filter(Boolean).join(' · ')} price={e.price} status={e.status} red onClick={() => edit('ext', e.id)} />) : <p className="note">Sin gastos cargados todavía.</p>}
       </div>
-      <button className="btn" type="button" onClick={() => edit('ext', null, { city: st.id, date: dk })}>Sumar gasto en {city}</button>
+      <button className="btn" type="button" onClick={() => edit('ext', null, { city: st.id, date: dk, cur: CUR_BY_CITY[city] || 'USD' })}>Sumar gasto en {city}</button>
     </section>
   );
 }

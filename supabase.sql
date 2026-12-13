@@ -10,6 +10,6 @@ create table if not exists public.trips (
 alter table public.trips enable row level security;
 
 -- Cada usuario solo puede ver y modificar su propio viaje.
-create policy "leer mi viaje" on public.trips for select using (auth.uid() = user_id);
-create policy "crear mi viaje" on public.trips for insert with check (auth.uid() = user_id);
-create policy "editar mi viaje" on public.trips for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "leer mi viaje" on public.trips for select to authenticated using ((select auth.uid()) = user_id);
+create policy "crear mi viaje" on public.trips for insert to authenticated with check ((select auth.uid()) = user_id);
+create policy "editar mi viaje" on public.trips for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);

@@ -101,3 +101,17 @@ nav button.on{color:var(--ink);border-top-color:var(--acc)}
 .badge{flex:none;width:20px;height:20px;border-radius:50%;background:var(--acc);color:#fff;font-size:12px;font-weight:800;display:inline-grid;place-items:center}
 .rec .add{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:#1c2433;color:var(--blue);font-size:22px;font-weight:700;line-height:1}
 .rec .add.on{background:var(--acc);border-color:var(--acc);color:#fff;font-size:18px}
+
+.pin.near{background:#b57cff;border-width:2px;transform:scale(.55)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.chips button{background:#1c2433;border:1px solid var(--line);border-radius:99px;padding:6px 12px;min-height:36px;font-size:14px;font-weight:700}
+.chips button.on{background:#b57cff;border-color:#b57cff;color:#120a1f}
+.rec.near{border-left-color:#b57cff}
+a.rt{color:inherit;text-decoration:none}
+.stop{display:grid;gap:4px}
+.leg{display:flex;gap:6px 12px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--mute);padding:2px 0 2px 22px}
+.leg span{font-weight:600}
+.leg a{font-weight:700;text-decoration:none}
+.help{margin:12px 0 4px;font-size:14px;color:var(--mute)}
+.help summary{cursor:pointer;font-weight:700;color:var(--blue);min-height:36px;display:flex;align-items:center}
+.help ol{padding-left:20px;margin:6px 0}

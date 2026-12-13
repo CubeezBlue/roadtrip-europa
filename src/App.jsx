@@ -73,7 +73,15 @@ export default function App() {
 
   if (!authReady) return <div className="wrap pad">Cargando…</div>;
   if (cloud && !user) return <Login />;
-  if (!S) return <div className="wrap pad">Cargando tu viaje…</div>;
+  if (!S) return (
+    <div className="wrap pad">
+      {status === 'error' ? <>
+        <h2>No se pudo cargar el viaje</h2>
+        <p className="note">{toast}</p>
+        <div className="acts"><button className="btn" type="button" onClick={() => location.reload()}>Reintentar</button><button className="btn g" type="button" onClick={() => supabase.auth.signOut()}>Cerrar sesión</button></div>
+      </> : 'Cargando tu viaje…'}
+    </div>
+  );
 
   const T = totals(S);
   const today = new Date(); today.setHours(0, 0, 0, 0);

@@ -145,17 +145,23 @@ export default function City({ S, st, update, edit, flash }) {
       <textarea key={'d' + st.id + dk} className="nt" defaultValue={p.dayNotes[dk] || ''} placeholder="Horarios, reservas, ideas para este día" onBlur={e => e.target.value !== (p.dayNotes[dk] || '') && mut(pl => { pl.dayNotes[dk] = e.target.value; })} />
 
       <h3>Recomendados</h3>
-      <div className="list">
-        {list.filter(x => x.kind !== 'home').map(x => (
-          <div className="it" key={x.id}><span className={'n' + (ids.includes(x.id) ? '' : x.kind === 'own' ? ' y' : ' gr')}>{ids.includes(x.id) ? ids.indexOf(x.id) + 1 : '·'}</span>
-            <span><b>{x.name}</b>{x.tip ? <><br /><span className="note">{x.tip}</span></> : null}</span>
-            <div className="acts">
-              {!ids.includes(x.id) && <button className="ib" type="button" onClick={() => addTo(x.id)}>+ {fd(dk)}</button>}
-              {x.lat != null && <button className="ib" type="button" onClick={() => { setSel(x.id); document.querySelector('.map')?.scrollIntoView({ block: 'center' }); }}>Ver en el mapa</button>}
+      <div className="recs">
+        {list.filter(x => x.kind !== 'home').map(x => {
+          const n = ids.indexOf(x.id);
+          return (
+            <div className={'rec' + (n >= 0 ? ' on' : '') + (x.kind === 'own' ? ' own' : '')} key={x.id}>
+              <button type="button" className="rt" onClick={() => { if (x.lat == null) return; setSel(x.id); document.querySelector('.map')?.scrollIntoView({ block: 'center' }); }}>
+                <b>{n >= 0 ? <span className="badge">{n + 1}</span> : null}{x.name}</b>
+                {x.tip ? <span className="note">{x.tip}</span> : null}
+              </button>
+              <button type="button" className={'add' + (n >= 0 ? ' on' : '')} aria-label={n >= 0 ? 'Quitar del día' : 'Agregar al día'} onClick={() => (n >= 0 ? rm(x.id) : addTo(x.id))}>
+                {n >= 0 ? '✓' : '+'}
+              </button>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
+      <p className="note">Tocá un lugar para verlo en el mapa · + lo suma al {fd(dk)}.</p>
 
       <h3>Notas de {city}</h3>
       <textarea key={'c' + st.id} className="nt" defaultValue={p.notes} placeholder="Lo que quieras recordar de esta ciudad" onBlur={e => e.target.value !== p.notes && mut(pl => { pl.notes = e.target.value; })} />

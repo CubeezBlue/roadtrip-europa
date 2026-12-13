@@ -61,7 +61,7 @@ header small{font-weight:700;font-size:14px;color:#b9c8e2}
 .leaflet-control-attribution a{color:var(--mute)!important}
 .leaflet-bar a{background:var(--card)!important;color:var(--ink)!important;border-color:var(--line)!important}
 .pin{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;color:#fff;border:3px solid #0b0f17;box-shadow:0 1px 4px #0008}
-.pin.rec{background:#6b778a;transform:scale(.72)}
+.pin.rec{background:#9fb3d1;border-width:2px;transform:scale(.45)}
 .pin.own{background:var(--yel);color:#1b1a0e;transform:scale(.8)}
 .pin.day{background:var(--acc)}
 .pin.home{background:var(--orange);border-radius:7px}
@@ -91,3 +91,13 @@ nav button.on{color:var(--ink);border-top-color:var(--acc)}
 
 .login{padding-top:15vh}.login h1{font-size:48px;margin-bottom:20px}.login .btn{margin-top:14px;width:100%}.err{color:var(--red)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.recs{display:grid;gap:6px;margin:12px 0 8px}
+.rec{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-left:3px solid #3a4a63;border-radius:10px;padding:4px 6px 4px 0}
+.rec.on{border-left-color:var(--acc)}.rec.own{border-left-color:var(--yel)}
+.rec .rt{background:none;border:0;text-align:left;padding:8px 0 8px 12px;display:grid;gap:2px;min-height:44px}
+.rec .rt b{font-weight:700;display:flex;align-items:center;gap:8px}
+.rec .rt .note{font-size:13px;line-height:1.35}
+.badge{flex:none;width:20px;height:20px;border-radius:50%;background:var(--acc);color:#fff;font-size:12px;font-weight:800;display:inline-grid;place-items:center}
+.rec .add{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:#1c2433;color:var(--blue);font-size:22px;font-weight:700;line-height:1}
+.rec .add.on{background:var(--acc);border-color:var(--acc);color:#fff;font-size:18px}

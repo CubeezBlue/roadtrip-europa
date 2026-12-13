@@ -3,11 +3,11 @@
 En vivo: https://roadtrip-europa.vercel.app
 
 App para organizar el viaje (11/5 → 11/6/2027): ciudades, traslados, roadtrip por Noruega, presupuesto y gastos.
-Cada ciudad tiene mapa real (Leaflet + OpenStreetMap/CARTO), buscador de lugares (Nominatim), recorridos por día que se abren en Google Maps, notas y gastos.
+Cada ciudad tiene mapa real (Leaflet + OpenStreetMap), buscador de lugares (Nominatim), recorridos por día que se abren en Google Maps, notas y gastos.
 
 ## Stack
 - React + Vite
-- Leaflet / react-leaflet con capas CARTO Dark Matter (sin API key)
+- Leaflet / react-leaflet con capas de OpenStreetMap con filtro oscuro (sin API key)
 - Supabase para guardar y sincronizar entre dispositivos (opcional: sin configurarlo, guarda en el navegador)
 
 ## Correr en tu compu

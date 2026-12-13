@@ -54,7 +54,8 @@ header small{font-weight:700;font-size:14px;color:#b9c8e2}
 
 .map{height:min(62vh,460px);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:8px 0 10px;background:#0f1626}
 .map.picking{outline:2px solid var(--yel)}
-.map.picking .leaflet-container{cursor:crosshair}
+.map.picking .tiles-dark{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9) saturate(.5)}
+.leaflet-container{cursor:crosshair}
 .leaflet-container{background:#0f1626;font:inherit}
 .leaflet-control-attribution{background:#0b0f17cc!important;color:var(--mute)!important;font-size:10px}
 .leaflet-control-attribution a{color:var(--mute)!important}

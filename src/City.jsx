@@ -95,7 +95,7 @@ export default function City({ S, st, update, edit, flash }) {
 
       <div className={'map' + (pickMode ? ' picking' : '')}>
         <MapContainer center={bounds[0] || [48, 5]} zoom={13} scrollWheelZoom style={{ height: '100%' }}>
-          <TileLayer url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png" attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>' subdomains="abcd" maxZoom={19} />
+          <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' maxZoom={19} className="tiles-dark" />
           <Fit bounds={bounds} k={st.id} />
           <Focus p={selP} />
           <Picker on={pickMode} pick={ll => { setPickMode(false); edit('own', null, { sid: st.id, day: dk, name: '', note: '', lat: ll.lat, lng: ll.lng }); }} />

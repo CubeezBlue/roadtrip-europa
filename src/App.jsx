@@ -1,0 +1,187 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { supabase, cloud, load, saveNow } from './store.js';
+import { DEPART, pd, fd, money, totals, cityName, isOpen } from './lib.js';
+import City from './City.jsx';
+import Sheet from './Sheet.jsx';
+import { Row } from './ui.jsx';
+
+const TABS = [['resumen', 'Resumen'], ['ciudades', 'Ciudades'], ['traslados', 'Traslados'], ['noruega', 'Noruega'], ['plata', 'Plata']];
+
+function useHash() {
+  const [h, setH] = useState(() => location.hash.slice(1));
+  useEffect(() => { const f = () => { setH(location.hash.slice(1)); scrollTo(0, 0); }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
+  return [h, v => { location.hash = v; }];
+}
+
+function Login() {
+  const [email, setEmail] = useState('');
+  const [sent, setSent] = useState(false);
+  const [err, setErr] = useState('');
+  const send = async e => {
+    e.preventDefault(); setErr('');
+    const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin } });
+    if (error) setErr(error.message); else setSent(true);
+  };
+  return (
+    <div className="login wrap">
+      <h1>Europa 2027</h1>
+      {sent ? <p>Te mandamos un link a <b>{email}</b>. Abrilo desde este mismo dispositivo para entrar.</p> : (
+        <form onSubmit={send}>
+          <label htmlFor="em">Tu mail</label>
+          <input id="em" type="email" required value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" />
+          <button className="btn" type="submit">Entrar con link por mail</button>
+          {err && <p className="err">{err}</p>}
+        </form>
+      )}
+    </div>
+  );
+}
+
+export default function App() {
+  const [user, setUser] = useState(null);
+  const [authReady, setAuthReady] = useState(!cloud);
+  const [S, setS] = useState(null);
+  const [status, setStatus] = useState('');
+  const [sheet, setSheet] = useState(null);
+  const [toast, setToast] = useState('');
+  const [hash, go] = useHash();
+  const timer = useRef(null);
+
+  useEffect(() => {
+    if (!cloud) return;
+    supabase.auth.getSession().then(({ data }) => { setUser(data.session?.user || null); setAuthReady(true); });
+    const { data } = supabase.auth.onAuthStateChange((_e, session) => setUser(session?.user || null));
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (!authReady || (cloud && !user)) return;
+    load(user).then(setS).catch(e => { setStatus('error'); setToast('No se pudieron cargar los datos: ' + e.message); });
+  }, [authReady, user]);
+
+  const flash = useCallback(t => { setToast(t); clearTimeout(flash.h); flash.h = setTimeout(() => setToast(''), 2600); }, []);
+
+  // Cambia el estado y lo guarda (agrupa cambios rápidos en un solo guardado).
+  const update = useCallback(fn => {
+    setS(prev => {
+      const next = structuredClone(prev); fn(next);
+      clearTimeout(timer.current); setStatus('saving');
+      timer.current = setTimeout(() => saveNow(next, user).then(() => setStatus('ok')).catch(e => { setStatus('error'); flash('No se pudo guardar: ' + e.message); }), 700);
+      return next;
+    });
+  }, [user, flash]);
+
+  if (!authReady) return <div className="wrap pad">Cargando…</div>;
+  if (cloud && !user) return <Login />;
+  if (!S) return <div className="wrap pad">Cargando tu viaje…</div>;
+
+  const T = totals(S);
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const days = Math.round((pd(DEPART) - today) / 864e5);
+  const cm = hash.match(/^c-(s\d+)$/);
+  const cityStay = cm && T.st.find(s => s.id === cm[1]);
+  const tab = cityStay ? 'ciudades' : TABS.some(t => t[0] === hash) ? hash : 'resumen';
+  const edit = (kind, id, preset) => setSheet({ kind, id, preset });
+  const cn = id => { const s = T.st.find(x => x.id === id); return s ? cityName(s) : ''; };
+
+  return (
+    <>
+      <header>
+        <div className="wrap">
+          <small>Europa 2027 · Nico {status === 'saving' ? '· guardando…' : status === 'error' ? '· sin guardar' : ''}</small>
+          <div className="count">{days > 0 ? days + ' días' : days === 0 ? '¡Hoy!' : 'En viaje'}</div>
+          <div className="sub">11 may → 11 jun · {T.nights} noches · {T.st.length} paradas</div>
+          <div className="strip">
+            {T.st.map(s => <a key={s.id} href={'#c-' + s.id} className={s.status === 'pendiente' ? 'p' : ''} style={{ flex: s.nights }}>{s.city.slice(0, s.nights > 2 ? 12 : 3)}</a>)}
+          </div>
+        </div>
+      </header>
+
+      <main className="wrap">
+        {cityStay ? <City S={S} st={cityStay} update={update} edit={edit} flash={flash} /> : null}
+
+        {!cityStay && tab === 'resumen' && (
+          <section>
+            <h2>Presupuesto de transporte y hospedaje</h2>
+            <div className="bar"><i style={{ width: Math.min(100, T.spent / T.fund * 100) + '%' }} /></div>
+            <p className="note">{money(T.spent)} de {money(T.fund)} usados</p>
+            <div className="kpis">
+              <div className="kpi"><b>{money(Math.round(T.fund))}</b><span>Fondo</span></div>
+              <div className="kpi g"><b>{money(Math.round(T.spent))}</b><span>Gastado</span></div>
+              <div className={'kpi m' + (T.margin < 0 ? ' neg' : '')}><b>{money(Math.round(T.margin))}</b><span>Margen</span></div>
+            </div>
+            {T.pendLodg ? <p className="note">Alojamiento pendiente estimado: {money(T.pendLodg)} → te quedarían {money(Math.round(T.margin - T.pendLodg))} para lo que falta.</p> : null}
+            <h2>Falta resolver</h2>
+            <div className="list">
+              {T.st.filter(s => s.status === 'pendiente').map(s => <Row key={s.id} d={fd(s.start)} t={'Alojamiento ' + s.city} x={s.nights + ' noches'} price={s.price} status={s.status} red onClick={() => edit('stay', s.id)} />)}
+              {S.legs.filter(l => isOpen(l.status)).map(l => <Row key={l.id} d={fd(l.date)} t={l.route} x={[l.mode, l.detail].filter(Boolean).join(' · ')} price={l.price} status={l.status} red onClick={() => edit('leg', l.id)} />)}
+            </div>
+          </section>
+        )}
+
+        {!cityStay && tab === 'ciudades' && (
+          <section>
+            <h2>Ciudades</h2>
+            <p className="note">Tocá una ciudad para ver su mapa, armar los días, anotar y sumar gastos.</p>
+            <div className="list">
+              {T.st.map(s => {
+                const n = Object.values(S.places[s.id]?.days || {}).reduce((t, a) => t + a.length, 0);
+                return <Row key={s.id} d={<>{fd(s.start)}<br />{s.nights} n.</>} t={s.city} x={[s.place || 'Falta alojamiento', n ? n + ' lugares planeados' : ''].filter(Boolean).join(' · ')} price={s.cost} status={s.status} red={s.status === 'pendiente'} onClick={() => go('c-' + s.id)} />;
+              })}
+            </div>
+            <p className="note">Total alojamiento: <b>{money(Math.round(T.lodging * 100) / 100)}</b></p>
+          </section>
+        )}
+
+        {!cityStay && tab === 'traslados' && (
+          <section>
+            <h2>Traslados</h2>
+            <div className="list">
+              {[...S.legs].sort((a, b) => a.date.localeCompare(b.date)).map(l => <Row key={l.id} d={fd(l.date)} t={l.route} x={[l.mode, l.detail, l.code && 'Código ' + l.code, l.notes].filter(Boolean).join(' · ')} price={l.price} status={l.status} red={isOpen(l.status)} onClick={() => edit('leg', l.id)} />)}
+            </div>
+          </section>
+        )}
+
+        {!cityStay && tab === 'noruega' && (
+          <section>
+            <h2>Roadtrip Noruega</h2>
+            <p className="note">7 noches · {money(Math.round(S.norway.reduce((t, n) => t + (n.price || 0), 0) * 100) / 100)} de alojamiento · auto eléctrico Hertz</p>
+            <p><a className="btn" href="#c-s5">Mapa y recorridos del roadtrip</a></p>
+            <div className="list">
+              {S.norway.map(n => <Row key={n.id} d={fd(n.date)} t={<>{n.place} <span className="note">{n.via}</span></>} x={[n.route, n.drive, n.notes].filter(Boolean).join(' · ')} price={n.price} status={n.status} onClick={() => edit('nor', n.id)} />)}
+            </div>
+          </section>
+        )}
+
+        {!cityStay && tab === 'plata' && (
+          <section>
+            <h2>Plata</h2>
+            <div className="kpis">
+              <div className="kpi"><b>{money(S.alla)}</b><span>Para gastar allá</span></div>
+              <div className="kpi g"><b>{money(Math.round(T.extra))}</b><span>Gastado allá</span></div>
+              <div className={'kpi m' + (S.alla - T.extra < 0 ? ' neg' : '')}><b>{money(Math.round((S.alla - T.extra) / T.nights))}</b><span>Por día que queda</span></div>
+            </div>
+            <div className="acts"><button className="btn" type="button" onClick={() => edit('ext')}>Sumar gasto</button><button className="btn g" type="button" onClick={() => edit('cfg')}>Ajustes</button></div>
+            <h3>Gastos del viaje</h3>
+            <div className="list">
+              {S.extras.length ? [...S.extras].sort((a, b) => b.date.localeCompare(a.date)).map(e => <Row key={e.id} d={fd(e.date)} t={e.desc} x={[e.cat, cn(e.city)].filter(Boolean).join(' · ')} price={e.price} status={e.status} red onClick={() => edit('ext', e.id)} />) : <p className="note">Todavía no cargaste gastos de allá.</p>}
+            </div>
+            <h3>Ahorros</h3>
+            <div className="list">{S.savings.map(m => <Row key={m.id} d="" t={m.m} price={m.a} onClick={() => edit('sav', m.id)} />)}</div>
+            <p className="note">Fondo: <b>{money(T.fund)}</b> · Alojamiento {money(Math.round(T.lodging))} · Traslados {money(Math.round(T.trans))}</p>
+            {cloud ? <p><button className="btn g" type="button" onClick={() => supabase.auth.signOut()}>Cerrar sesión</button></p> : <p className="note">Modo local: los datos se guardan solo en este navegador hasta conectar Supabase.</p>}
+          </section>
+        )}
+      </main>
+
+      <nav>
+        <div className="wrap">
+          {TABS.map(([k, l]) => <button key={k} type="button" className={tab === k ? 'on' : ''} onClick={() => go(k)}>{l}</button>)}
+        </div>
+      </nav>
+
+      {sheet && <Sheet S={S} {...sheet} update={update} close={() => setSheet(null)} flash={flash} />}
+      {toast && <div className="toast">{toast}</div>}
+    </>
+  );
+}

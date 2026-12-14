@@ -17,8 +17,12 @@ header{background:var(--navy);color:#fff;padding:calc(24px + env(safe-area-inset
 header small{font-weight:700;font-size:14px;color:#b9c8e2}
 .count{font-size:clamp(64px,22vw,120px);font-weight:900;font-stretch:125%;line-height:.9;margin:6px 0 4px}
 .sub{font-weight:600;color:#dbe4f2}
-.strip{display:flex;gap:3px;margin-top:18px;height:46px}
-.strip a{background:#24426e;color:#dfe8f5;border-radius:4px;font-size:12px;font-weight:700;display:flex;align-items:flex-end;padding:4px 5px;overflow:hidden;white-space:nowrap;text-decoration:none}
+.strip{display:flex;gap:4px;margin:18px -16px 0;padding:0 16px 4px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-inline:16px;scrollbar-width:none}
+.strip::-webkit-scrollbar{display:none}
+.strip a{flex:1 0 auto;min-width:max-content;scroll-snap-align:start;background:#24426e;color:#dfe8f5;border-radius:8px;display:grid;gap:1px;padding:7px 10px;white-space:nowrap;text-decoration:none}
+.strip a b{font-size:14px;font-weight:800}
+.strip a span{font-size:11px;font-weight:600;color:#a9bcdc}
+.strip a.p span{color:var(--red)}
 .strip a.p{background:transparent;border:2px dashed var(--red);color:var(--red)}
 
 .chip{display:inline-block;font-size:13px;font-weight:600;padding:2px 9px;border-radius:99px;background:#26303f;white-space:nowrap}
@@ -89,7 +93,7 @@ nav button.on{color:var(--ink);border-top-color:var(--acc)}
 .sheet .acts{margin-top:18px}.sheet .acts .btn{flex:1}
 .toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-weight:700;font-size:14px;z-index:3000;max-width:90vw;text-align:center}
 
-.login{padding-top:15vh}.login h1{font-size:48px;margin-bottom:20px}.login .btn{margin-top:14px;width:100%}.err{color:var(--red)}
+.login{padding-top:calc(12vh + env(safe-area-inset-top))}.login p{line-height:1.5}.otp{font-size:28px!important;letter-spacing:.3em;text-align:center;font-weight:800}.login .linkb{margin-top:14px}.login h1{font-size:48px;margin-bottom:20px}.login .btn{margin-top:14px;width:100%}.err{color:var(--red)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 .recs{display:grid;gap:6px;margin:12px 0 8px}

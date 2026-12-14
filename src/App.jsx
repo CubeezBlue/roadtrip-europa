@@ -20,20 +20,38 @@ function useHash() {
 function Login() {
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
+  const [code, setCode] = useState('');
   const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
   const send = async e => {
-    e.preventDefault(); setErr('');
-    const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin } });
+    e.preventDefault(); setErr(''); setBusy(true);
+    const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: location.origin } });
+    setBusy(false);
     if (error) setErr(error.message); else setSent(true);
+  };
+  const verify = async e => {
+    e.preventDefault(); setErr(''); setBusy(true);
+    const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.replace(/\D/g, ''), type: 'email' });
+    setBusy(false);
+    if (error) setErr('Código incorrecto o vencido. Pedí uno nuevo y usá el último que te llegó.');
   };
   return (
     <div className="login wrap">
       <h1>Europa 2027</h1>
-      {sent ? <p>Te mandamos un link a <b>{email}</b>. Abrilo desde este mismo dispositivo para entrar.</p> : (
+      {sent ? (
+        <form onSubmit={verify}>
+          <p>Te mandamos un mail a <b>{email}</b> con un <b>código</b>. Escribilo acá (no hace falta tocar el link).</p>
+          <label htmlFor="otp">Código del mail</label>
+          <input id="otp" className="otp" inputMode="numeric" autoComplete="one-time-code" required value={code} onChange={e => setCode(e.target.value)} placeholder="123456" />
+          <button className="btn" type="submit" disabled={busy}>{busy ? 'Verificando…' : 'Entrar'}</button>
+          {err && <p className="err">{err}</p>}
+          <button className="linkb" type="button" onClick={() => { setSent(false); setCode(''); setErr(''); }}>Cambiar el mail o pedir otro código</button>
+        </form>
+      ) : (
         <form onSubmit={send}>
           <label htmlFor="em">Tu mail</label>
           <input id="em" type="email" required value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" />
-          <button className="btn" type="submit">Entrar con link por mail</button>
+          <button className="btn" type="submit" disabled={busy}>{busy ? 'Enviando…' : 'Mandarme un código'}</button>
           {err && <p className="err">{err}</p>}
         </form>
       )}
@@ -111,7 +129,7 @@ export default function App() {
           <div className="count">{days > 0 ? days + ' días' : days === 0 ? '¡Hoy!' : 'En viaje'}</div>
           <div className="sub">11 may → 11 jun · {T.nights} noches · {T.st.length} paradas</div>
           <div className="strip">
-            {T.st.map(s => <a key={s.id} href={'#c-' + s.id} className={s.status === 'pendiente' ? 'p' : ''} style={{ flex: s.nights }}>{s.city.slice(0, s.nights > 2 ? 12 : 3)}</a>)}
+            {T.st.map(s => <a key={s.id} href={'#c-' + s.id} className={s.status === 'pendiente' ? 'p' : ''} style={{ flexGrow: s.nights }}><b>{s.city}</b><span>{fd(s.start).replace(/^\S+ /, '')} · {s.nights} n.</span></a>)}
           </div>
         </div>
       </header>

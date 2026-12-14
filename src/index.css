@@ -13,7 +13,10 @@ a{color:var(--blue)}
 section{padding:22px 0}
 .note{font-size:14px;color:var(--mute)}
 
-header{background:var(--navy);color:#fff;padding:calc(24px + env(safe-area-inset-top)) 0 22px}
+header{background-color:var(--navy);background-size:cover;background-position:center 40%;color:#fff;padding:calc(28px + env(safe-area-inset-top)) 0 22px;min-height:300px;display:flex;align-items:flex-end;text-shadow:0 2px 12px rgba(0,0,0,.55)}
+header>.wrap{width:100%}
+header .strip a{text-shadow:none;background:rgba(19,41,75,.82);backdrop-filter:blur(6px)}
+@media(min-width:700px){header{min-height:360px}}
 header small{font-weight:700;font-size:14px;color:#b9c8e2}
 .count{font-size:clamp(64px,22vw,120px);font-weight:900;font-stretch:125%;line-height:.9;margin:6px 0 4px}
 .sub{font-weight:600;color:#dbe4f2}

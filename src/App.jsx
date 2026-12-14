@@ -9,6 +9,7 @@ import Checklist from './Checklist.jsx';
 import { fmtCur } from './fx.js';
 import { saveAllOffline } from './docs.js';
 
+const IMG = { 'Madrid': 'madrid', 'Málaga': 'malaga', 'Florencia': 'florencia', 'Roma': 'roma', 'Noruega': 'noruega', 'Ámsterdam': 'amsterdam', 'París': 'paris', 'Manchester': 'manchester', 'Londres': 'londres' };
 const TABS = [['resumen', 'Resumen'], ['ciudades', 'Ciudades'], ['traslados', 'Traslados'], ['noruega', 'Noruega'], ['plata', 'Plata']];
 
 function useHash() {
@@ -157,7 +158,7 @@ export default function App() {
 
   return (
     <>
-      <header>
+      <header style={{ backgroundImage: 'linear-gradient(180deg, rgba(8,14,26,.55) 0%, rgba(8,14,26,.35) 40%, rgba(19,41,75,.92) 100%), url(/img/' + (cityStay ? IMG[cityName(cityStay)] : 'portada') + '.webp)' }} className={cityStay ? 'hc' : ''}>
         <div className="wrap">
           <small>Europa 2027 · Nico {status === 'saving' ? '· guardando…' : status === 'pending' ? '· sin conexión, se sincroniza después' : status === 'error' ? '· sin guardar' : ''}</small>
           <div className="count">{days > 0 ? days + ' días' : days === 0 ? '¡Hoy!' : 'En viaje'}</div>

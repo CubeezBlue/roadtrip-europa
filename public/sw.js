@@ -2,7 +2,7 @@
 // - App (HTML, JS, CSS, íconos): se guarda y se usa aunque no haya conexión.
 // - Mapas: guarda las partes del mapa que ya viste (hasta ~2000).
 // - Rutas, clima, cotizaciones y lugares cercanos: usa la red y, si no hay, la última respuesta guardada.
-const V = 'v2';
+const V = 'v3';
 const APP = 'app-' + V, TILES = 'tiles-' + V, API = 'api-' + V, FONTS = 'fonts-' + V;
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/icon-180.png'];
 

@@ -19,43 +19,77 @@ function useHash() {
 
 function Login() {
   const [email, setEmail] = useState('');
+  const [pass, setPass] = useState('');
+  const [mode, setMode] = useState('pass'); // pass | link
   const [sent, setSent] = useState(false);
-  const [code, setCode] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
-  const send = async e => {
+  const enter = async e => {
+    e.preventDefault(); setErr(''); setBusy(true);
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password: pass });
+    setBusy(false);
+    if (error) setErr(/invalid/i.test(error.message) ? 'Mail o contraseña incorrectos. Si todavía no creaste tu contraseña, entrá con link y creala en Plata → Seguridad.' : error.message);
+  };
+  const link = async e => {
     e.preventDefault(); setErr(''); setBusy(true);
     const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: location.origin } });
     setBusy(false);
     if (error) setErr(error.message); else setSent(true);
   };
-  const verify = async e => {
-    e.preventDefault(); setErr(''); setBusy(true);
-    const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.replace(/\D/g, ''), type: 'email' });
-    setBusy(false);
-    if (error) setErr('Código incorrecto o vencido. Pedí uno nuevo y usá el último que te llegó.');
-  };
   return (
     <div className="login wrap">
       <h1>Europa 2027</h1>
-      {sent ? (
-        <form onSubmit={verify}>
-          <p>Te mandamos un mail a <b>{email}</b> con un <b>código</b>. Escribilo acá (no hace falta tocar el link).</p>
-          <label htmlFor="otp">Código del mail</label>
-          <input id="otp" className="otp" inputMode="numeric" autoComplete="one-time-code" required value={code} onChange={e => setCode(e.target.value)} placeholder="123456" />
-          <button className="btn" type="submit" disabled={busy}>{busy ? 'Verificando…' : 'Entrar'}</button>
-          {err && <p className="err">{err}</p>}
-          <button className="linkb" type="button" onClick={() => { setSent(false); setCode(''); setErr(''); }}>Cambiar el mail o pedir otro código</button>
-        </form>
-      ) : (
-        <form onSubmit={send}>
+      {mode === 'pass' ? (
+        <form onSubmit={enter}>
           <label htmlFor="em">Tu mail</label>
-          <input id="em" type="email" required value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" />
-          <button className="btn" type="submit" disabled={busy}>{busy ? 'Enviando…' : 'Mandarme un código'}</button>
+          <input id="em" type="email" required value={email} onChange={e => setEmail(e.target.value)} autoComplete="username" />
+          <label htmlFor="pw">Contraseña</label>
+          <input id="pw" type="password" required value={pass} onChange={e => setPass(e.target.value)} autoComplete="current-password" />
+          <button className="btn" type="submit" disabled={busy}>{busy ? 'Entrando…' : 'Entrar'}</button>
           {err && <p className="err">{err}</p>}
+          <button className="linkb" type="button" onClick={() => { setMode('link'); setErr(''); }}>¿Primera vez o te olvidaste la contraseña? Entrar con link por mail</button>
+        </form>
+      ) : sent ? (
+        <div>
+          <p>Te mandamos un link a <b>{email}</b>. Abrilo en el navegador (Safari o Chrome). Una vez adentro, andá a <b>Plata → Seguridad</b> y creá tu contraseña.</p>
+          <p className="note">En el iPhone, la app instalada en la pantalla de inicio no comparte la sesión con Safari: ahí entrá siempre con mail y contraseña.</p>
+          <button className="linkb" type="button" onClick={() => { setMode('pass'); setSent(false); }}>Volver a entrar con contraseña</button>
+        </div>
+      ) : (
+        <form onSubmit={link}>
+          <label htmlFor="em2">Tu mail</label>
+          <input id="em2" type="email" required value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" />
+          <button className="btn" type="submit" disabled={busy}>{busy ? 'Enviando…' : 'Mandarme un link'}</button>
+          {err && <p className="err">{err}</p>}
+          <button className="linkb" type="button" onClick={() => { setMode('pass'); setErr(''); }}>Volver a entrar con contraseña</button>
         </form>
       )}
     </div>
+  );
+}
+
+function Security({ user, flash }) {
+  const [p1, setP1] = useState('');
+  const [p2, setP2] = useState('');
+  const [busy, setBusy] = useState(false);
+  const save = async e => {
+    e.preventDefault();
+    if (p1.length < 8) return flash('Usá al menos 8 caracteres');
+    if (p1 !== p2) return flash('Las contraseñas no coinciden');
+    setBusy(true);
+    const { error } = await supabase.auth.updateUser({ password: p1 });
+    setBusy(false);
+    if (error) flash('No se pudo guardar: ' + error.message); else { setP1(''); setP2(''); flash('Contraseña guardada. Ya podés entrar con ella desde la app del celular.'); }
+  };
+  return (
+    <form className="sec" onSubmit={save}>
+      <h3>Seguridad</h3>
+      <p className="note">Entrás como <b>{user.email}</b>. Creá o cambiá tu contraseña para entrar desde la app instalada en el celular.</p>
+      <input type="email" value={user.email} autoComplete="username" readOnly hidden />
+      <input type="password" placeholder="Nueva contraseña (mín. 8)" autoComplete="new-password" value={p1} onChange={e => setP1(e.target.value)} aria-label="Nueva contraseña" />
+      <input type="password" placeholder="Repetila" autoComplete="new-password" value={p2} onChange={e => setP2(e.target.value)} aria-label="Repetir contraseña" />
+      <button className="btn" type="submit" disabled={busy}>{busy ? 'Guardando…' : 'Guardar contraseña'}</button>
+    </form>
   );
 }
 
@@ -213,6 +247,7 @@ export default function App() {
             <h3>Sin internet</h3>
             <p className="note">La app y tus datos ya funcionan sin conexión. Los mapas solo muestran las zonas que ya abriste. Para tener todos los archivos de reservas en este dispositivo:</p>
             <p><button className="btn g" type="button" onClick={() => { flash('Bajando archivos…'); saveAllOffline(S.docs || []).then(n => flash(n + ' de ' + (S.docs || []).length + ' archivos guardados en este dispositivo')); }}>Guardar documentos para usar sin internet</button></p>
+            {cloud && user ? <Security user={user} flash={flash} /> : null}
             {cloud ? <p><button className="btn g" type="button" onClick={() => supabase.auth.signOut()}>Cerrar sesión</button></p> : <p className="note">Modo local: los datos se guardan solo en este navegador hasta conectar Supabase.</p>}
           </section>
         )}
